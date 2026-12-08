@@ -82,7 +82,18 @@ kbd { padding: 0 3px; border: 1px solid var(--line); border-radius: 2px; backgro
 .linklike { padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 
 /* stage */
-.stage { position: relative; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--panel); }
+.stage { position: relative; min-height: 0; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); background: var(--panel); }
+.stage .start-guide { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--paper, var(--panel)); }
+.stage .start-guide[hidden] { display: none; }
+.stage .start-guide span { margin-right: 4px; }
+.stage .start-guide .tbtn { min-height: 36px; }
+.stage:has(.start-guide:not([hidden])) .notices { top: auto; grid-row: 4; align-self: start; }
+.stage .plotbar { grid-row: 3; }
+.stage .charts { grid-row: 4; }
+.toolbar-more { display: block; }
+.toolbar-more summary { display: flex; align-items: center; list-style: none; cursor: pointer; }
+.toolbar-more summary::-webkit-details-marker { display: none; }
+.toolbar-menu { position: absolute; z-index: 20; inset-inline-end: 10px; margin-top: 4px; padding: 8px; display: grid; gap: 5px; min-width: 150px; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 8px 24px #0002; }
 .plotbar { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 3px 10px; border-bottom: 1px solid var(--line2); }
 .plotbar__title { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
 .figlabel { font-size: 15px; font-weight: 700; white-space: nowrap; }
@@ -354,6 +365,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--i
 
 /* annotation toolbar */
 .annotbar { position: fixed; left: 10px; bottom: 30px; z-index: 44; display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); background: rgba(255,255,255,.98); animation: pop-in .14s ease-out; }
+.annotbar[hidden] { display: none; }
 .abtn { width: 26px; height: 24px; padding: 0; border: 1px solid transparent; background: none; color: var(--ink2); font-size: 12px; }
 .abtn:hover { border-color: var(--line); }
 .abtn.is-active { border-color: var(--accent2); background: var(--accent); color: #fff; }
@@ -497,7 +509,8 @@ input[type="text"], input[type="number"], select, textarea { padding: 7px 9px; f
   .gaps { min-width: 0; }
 }
 @media (max-width: 620px) {
-  .figsub { display: none; }
+  .plotbar__title { flex-basis: 100%; flex-wrap: wrap; }
+  .figsub { max-width: 100%; white-space: normal; }
   .plotbar__chips { flex-wrap: wrap; overflow: visible; }
   .plotbar { align-items: center; }
 }
@@ -570,6 +583,10 @@ th { font-size: 16.5px; }
 
 @media (max-width: 620px) {
   html, body, .topactions, .table-scroll { overscroll-behavior-x: contain; }
+  .topbar { overflow: visible; }
+  .topactions { overflow: visible; flex-wrap: wrap; }
+  .topactions #runBtn { display: none; }
+  .plotbar__tools #tableBtn { display: none; }
   .tbtn, .mobile-actions .tbtn, .dtab, .load-btn { min-height: 44px; font-size: 16px; }
   .iconbtn { min-width: 44px; min-height: 44px; }
   .figlabel { font-size: 21px; }

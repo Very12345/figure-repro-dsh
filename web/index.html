@@ -21,20 +21,35 @@
     <span class="hint" id="demoHint"></span>
     <div class="gaps" id="regionTabs" role="tablist" aria-label="差异缺口"></div>
     <div class="topactions">
-      <button type="button" class="tbtn" data-demo="A">演示 A</button>
-      <button type="button" class="tbtn" data-demo="B">B</button>
       <button type="button" class="tbtn tbtn--primary" id="runBtn" title="运行对照（Ctrl/⌘+Enter）">运行</button>
-      <button type="button" class="tbtn" id="materialsBtn" title="材料与设置（M）">材料</button>
-      <button type="button" class="tbtn" id="dataBtn" title="数据抽屉（D）">数据</button>
-      <button type="button" class="tbtn" id="askBtn" title="差异分析 / 询问 AI（A）">AI</button>
-      <button type="button" class="tbtn" id="annotBtn" title="批注（B）">批注</button>
-      <button type="button" class="tbtn" id="queryBtn" title="查询 / 跳转（Ctrl+K）">查询</button>
-      <button type="button" class="tbtn is-active" id="autoRunBtn" aria-pressed="true" title="输入变化后自动计算">自动</button>
-      <button type="button" class="iconbtn" id="openHelp" title="帮助（?）" aria-haspopup="dialog">?</button>
+      <button type="button" class="tbtn" id="materialsBtn" title="导入数据与设置（M）">导入数据</button>
+      <button type="button" class="tbtn" id="dataBtn" title="误差与导出（D）">误差与导出</button>
+      <details class="toolbar-more" id="toolbarMore">
+        <summary class="tbtn">更多工具</summary>
+        <div class="toolbar-menu">
+          <button type="button" class="tbtn" data-demo="A">演示 A</button>
+          <button type="button" class="tbtn" data-demo="B">演示 B</button>
+          <button type="button" class="tbtn" id="askBtn">准备 AI 提问</button>
+          <button type="button" class="tbtn" id="annotBtn" title="批注（B）">批注</button>
+          <button type="button" class="tbtn" id="queryBtn" title="查询 / 跳转（Ctrl+K）">查询</button>
+          <button type="button" class="tbtn is-active" id="autoRunBtn" aria-pressed="true" title="输入变化后自动计算">自动重算</button>
+          <button type="button" class="tbtn" id="openHelp" title="帮助（?）" aria-haspopup="dialog">用法</button>
+        </div>
+      </details>
     </div>
   </header>
 
   <main class="stage" id="main">
+    <div class="start-guide" id="startGuide" hidden>
+      <span id="startGuideText"></span>
+      <button type="button" class="tbtn" data-open-source="digitized">放入参考数据</button>
+      <button type="button" class="tbtn" data-open-source="simulated">放入你的结果</button>
+    </div>
+    <div class="start-guide" id="restoreNotice" hidden role="status">
+      <span>已找回上次未保存的输入、设置和批注。</span>
+      <button type="button" class="tbtn" data-reset>清空重新开始</button>
+      <button type="button" class="tbtn" id="dismissRestore">继续使用草稿</button>
+    </div>
     <div class="plotbar">
       <div class="plotbar__title">
         <span class="figlabel" id="resultFigure">—</span>
@@ -42,9 +57,9 @@
       </div>
       <div class="plotbar__chips" id="resultChips"></div>
       <div class="plotbar__tools">
-        <button type="button" class="tbtn" id="zoomResetBtn" hidden>全图</button>
-        <button type="button" class="tbtn" id="focusMaxBtn" disabled>最大偏差</button>
-        <button type="button" class="tbtn" id="tableBtn" disabled>逐点</button>
+        <button type="button" class="tbtn" id="zoomResetBtn" hidden>看全图</button>
+        <button type="button" class="tbtn" id="focusMaxBtn" disabled>跳到最大偏差</button>
+        <button type="button" class="tbtn" id="tableBtn" disabled>逐点数值</button>
       </div>
     </div>
 
@@ -58,16 +73,16 @@
         <p id="errorMessage"></p>
         <pre class="error-detail" id="errorDetail" hidden></pre>
         <div class="error-card__actions">
-          <button type="button" class="tbtn" data-demo="B">演示 B</button>
-          <button type="button" class="tbtn" id="errorFocus">回到材料</button>
+          <button type="button" class="tbtn" id="errorAverage" hidden>同一 x 取平均并继续</button>
+          <button type="button" class="tbtn" id="errorFocus">检查输入数据</button>
         </div>
       </div>
       <div class="stale-banner" id="staleBanner" hidden>
-        <strong>当前输入未通过，保留上一份有效结果</strong>
-        <span>保存与导出已暂停。</span>
+        <strong>图上是上一次的结果</strong>
+        <span>请重新对照后再保存或下载。</span>
       </div>
       <div class="empty-state" id="emptyState">
-        <p>载入 <button type="button" class="linklike" data-demo="A">演示 A</button> 或 <button type="button" class="linklike" data-demo="B">演示 B</button>，或打开「材料」粘贴 CSV。</p>
+        <p>点「导入数据」选择或粘贴两份 CSV，也可以先打开演示。</p>
       </div>
       <div class="result-head" id="resultHead" hidden></div>
     </div>
@@ -149,8 +164,9 @@
         <div id="provenance">
           <div class="prov-head">
             <span class="prov-stamp" id="provStamp">未保存</span>
-            <button type="button" class="tbtn tbtn--primary" id="saveBtn" disabled>保存</button>
+            <button type="button" class="tbtn tbtn--primary" id="saveBtn" disabled>存进本机记录</button>
           </div>
+          <p>本机记录只保存在当前浏览器，方便回来继续查。</p>
           <dl class="prov-list">
             <div><dt>创建时间</dt><dd id="provTime">—</dd></div>
             <div><dt>共同区间</dt><dd id="provInterval">—</dd></div>
@@ -159,11 +175,12 @@
             <div><dt>仿真 SHA-256</dt><dd id="provHashS" class="hash">—</dd></div>
             <div><dt>对照点 / 覆盖</dt><dd id="provCoverage">—</dd></div>
           </dl>
+          <h3>下载文件</h3>
           <div class="prov-actions">
-            <button type="button" class="tbtn" id="exportJsonBtn" disabled>JSON</button>
-            <button type="button" class="tbtn" id="exportCsvBtn" disabled>残差 CSV</button>
-            <button type="button" class="tbtn" id="exportMdBtn" disabled>报告 MD</button>
-            <button type="button" class="tbtn" id="exportSvgBtn" disabled>图表 SVG</button>
+            <button type="button" class="tbtn" id="exportJsonBtn" disabled>完整记录 (.json)</button>
+            <button type="button" class="tbtn" id="exportCsvBtn" disabled>逐点差值 (.csv)</button>
+            <button type="button" class="tbtn" id="exportMdBtn" disabled>复查简报 (.md)</button>
+            <button type="button" class="tbtn" id="exportSvgBtn" disabled>叠图与残差图 (.svg)</button>
           </div>
           <p class="prov-note" id="provNote"></p>
           <section class="history">
@@ -181,7 +198,7 @@
   <!-- ===================== 材料抽屉 ===================== -->
   <aside class="mat" id="materialsDrawer" hidden aria-label="材料与设置">
     <header class="mat__head">
-      <span>材料</span>
+      <span>导入数据与设置</span>
       <button type="button" class="iconbtn" id="materialsClose" aria-label="关闭材料抽屉">✕</button>
     </header>
     <div class="mat__body">
@@ -201,7 +218,7 @@
 
       <article class="data-card" data-role="digitized">
         <header class="data-card__head">
-          <h3><span class="dot dot--accent"></span>原图数字化点 <button type="button" class="help-dot" data-help="digitized" aria-label="数字化点说明">?</button></h3>
+          <h3><span class="dot dot--accent"></span>1. 参考数据 <button type="button" class="help-dot" data-help="digitized" aria-label="参考数据说明">?</button></h3>
           <span class="data-card__stat" id="digitizedStat">—</span>
         </header>
         <div class="dropzone" id="digitizedDrop">
@@ -215,7 +232,7 @@
 
       <article class="data-card" data-role="simulated">
         <header class="data-card__head">
-          <h3><span class="dot dot--ink"></span>仿真 / 拟合 <button type="button" class="help-dot" data-help="simulated" aria-label="仿真数据说明">?</button></h3>
+          <h3><span class="dot dot--ink"></span>2. 你的结果 <button type="button" class="help-dot" data-help="simulated" aria-label="对照数据说明">?</button></h3>
           <span class="data-card__stat" id="simulatedStat">—</span>
         </header>
         <div class="dropzone" id="simulatedDrop">

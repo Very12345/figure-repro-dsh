@@ -103,9 +103,9 @@
     setSource('manual', '已恢复上次的本机草稿');
     autoGrowMeta();
     markDraft();
-    if (els.digitizedText.value && els.simulatedText.value && els.figureNo.value.trim()) await runComparison();
+    els.restoreNotice.hidden = false;
+    if (els.digitizedText.value && els.simulatedText.value) await runComparison();
     else openMaterials();
-    toast('已恢复上次的本机草稿。');
     return true;
   }
 
@@ -290,6 +290,8 @@
   function setSource(kind, hint, demoKey) {
     state.sourceKind = kind;
     state.demo = demoKey || null;
+    els.startGuide.hidden = kind !== 'demo' && kind !== 'none';
+    els.startGuideText.textContent = kind === 'demo' ? '正在看演示。换成自己的两份 CSV' : '选择两份 CSV 开始对照';
     els.sourceBadge.className = 'badge';
     if (kind === 'demo') {
       els.sourceBadge.textContent = '演示 ' + (demoKey || '') + ' · 合成数据';
@@ -463,8 +465,27 @@
 
   function showError(err) {
     const code = err && err.code ? err.code : 'BAD_INPUT';
-    const title = ERROR_COPY[code] || '检查输入与设置';
-    const message = ERROR_MESSAGES[code] || (err && err.message ? err.message : String(err));
+    const details = err?.details || {};
+    const title = code === 'UNIT_MISMATCH' && details.axis
+      ? '两份数据的 ' + details.axis + ' 轴单位有冲突'
+      : ERROR_COPY[code] || '检查输入与设置';
+    const isPercent = unit => /^%$|^percent$/i.test(unit || '');
+    const isFraction = unit => /^fraction$|^ratio$/i.test(unit || '');
+    const percentSide = isPercent(details.comparison) && isFraction(details.reference) ? 'simulated'
+      : isPercent(details.reference) && isFraction(details.comparison) ? 'digitized' : null;
+    state.errorSource = percentSide || details.role || (code === 'UNIT_MISMATCH' ? 'simulated' : 'digitized');
+    const sourceName = state.errorSource === 'digitized' ? '参考数据' : '你的结果';
+    const filename = state.fileName[state.errorSource];
+    const source = filename ? '「' + filename + '」' : '「' + sourceName + '」';
+    let message = ERROR_MESSAGES[code] || (err && err.message ? err.message : String(err));
+    if (code === 'UNIT_MISMATCH') {
+      message = percentSide
+        ? '把' + source + '的 ' + details.axis + ' 列数值除以 100，并把表头改成与另一份相同的单位。改完后重新对照。'
+        : '先核对下面列出的单位。需要换算时，请同时修改该份 CSV 的数值和表头，再重新对照。';
+    }
+    if (code === 'DUPLICATE_X') message = source + '里有重复的横坐标。若是同一点的平行测量，可以取平均继续。录错的行可以回去修改。';
+    els.errorAverage.hidden = code !== 'DUPLICATE_X';
+    els.errorFocus.textContent = '去检查' + sourceName;
     const hadResult = !!(state.result && state.result.ok);
     state.resultIsPrevious = hadResult;
     state.dataDirty = true;
@@ -526,15 +547,6 @@
 
   async function runComparison(opts) {
     clearError();
-    const figureNo = els.figureNo.value.trim();
-    if (!figureNo) {
-      els.figureNo.classList.add('input-invalid');
-      els.formStatus.textContent = '请先填图号（如：图 3(b)），记录才有出处。';
-      els.formStatus.className = 'form-status is-error';
-      ['saveBtn', 'exportJsonBtn', 'exportCsvBtn', 'exportMdBtn', 'exportSvgBtn'].forEach((k) => { els[k].disabled = true; });
-      els.figureNo.focus();
-      return;
-    }
     els.figureNo.classList.remove('input-invalid');
     const dText = els.digitizedText.value;
     const sText = els.simulatedText.value;
@@ -627,10 +639,10 @@
     state.resultIsPrevious = false;
 
     const f = meta();
-    els.resultFigure.textContent = f.number || '未编号';
+    els.resultFigure.textContent = f.number || '未命名对照';
     const subParts = [];
     if (f.title) subParts.push(f.title);
-    subParts.push('N = ' + result.metrics.n);
+    subParts.push(result.metrics.n + ' 个可比点 · 横坐标重合范围 ' + fmt(result.interval.xMin, 6) + '–' + fmt(result.interval.xMax, 6));
     els.resultSub.textContent = subParts.join(' · ');
 
     const chips = [];
@@ -666,7 +678,6 @@
     els.focusMaxBtn.disabled = false;
     els.tableBtn.disabled = false;
     showHintOnce();
-    if (els.annotBar) els.annotBar.hidden = false;
   }
 
   function renderMetrics() {
@@ -1726,7 +1737,7 @@
     if (!state.autoRun) return;
     clearTimeout(state.autoTimer);
     state.autoTimer = setTimeout(() => {
-      if (!els.figureNo || !els.figureNo.value.trim()) return;
+      if (!els.digitizedText.value.trim() || !els.simulatedText.value.trim()) return;
       runComparison({ auto: true });
     }, 420);
   }
@@ -2035,7 +2046,9 @@
   }
 
   function openAskDialog() {
-    if (!state.result) { toast('先完成一次对照', true); return; }
+    if (!state.result || state.dataDirty) { toast('请先用当前数据完成对照', true); return; }
+    const connected = typeof window.FIGREPRO_AI_BRIDGE === 'function';
+    els.askSendBtn.hidden = !connected;
     const sel = els.askRegionSelect;
     if (sel) {
       sel.innerHTML = (state.regions || []).map((rg) => '<option value="' + esc(rg.id) + '">' + esc(rg.id + ' · ' + severityText(rg) + ' · ' + rg.pattern) + '</option>').join('');
@@ -2044,7 +2057,7 @@
     }
     renderAskFacts();
     renderAskThread();
-    if (els.askStatus) els.askStatus.textContent = '';
+    if (els.askStatus) els.askStatus.textContent = connected ? '可以把当前区间和两张图发给已接入的模型。' : '可以复制提问，下载两张图，然后一起粘贴到你常用的 AI 对话。';
     if (els.askDialog && typeof els.askDialog.showModal === 'function') els.askDialog.showModal();
     else if (els.askDialog) els.askDialog.setAttribute('open', '');
     if (els.askQuestion) els.askQuestion.focus();
@@ -2130,12 +2143,7 @@
   function saveRecord() {
     if (!state.result) { toast('先完成一次对照。', true); return; }
     if (state.dataDirty) { toast('材料已改，请重新计算后再保存。', true); return; }
-    if (!els.figureNo.value.trim()) {
-      els.figureNo.classList.add('input-invalid');
-      els.figureNo.focus();
-      toast('请先填图号，记录才有出处。', true);
-      return;
-    }
+    if (!figureNumberReady()) return;
     const record = buildRecord();
     if (!record) return;
     const list = loadRecords();
@@ -2296,8 +2304,17 @@
     toast('已删除本机记录。');
   }
 
+  function figureNumberReady() {
+    if (els.figureNo.value.trim()) return true;
+    els.figureNo.classList.add('input-invalid');
+    els.figureNo.focus();
+    toast('先填图号或一个方便查找的编号，再保存或下载。', true);
+    return false;
+  }
+
   function exportRecord() {
     if (!state.result || state.dataDirty) { toast('先完成一次对照。', true); return; }
+    if (!figureNumberReady()) return;
     return buildRecord();
   }
 
@@ -2334,7 +2351,7 @@
   }
 
   function exportCsv() {
-    if (!state.result || state.dataDirty) return;
+    if (!state.result || state.dataDirty || !figureNumberReady()) return;
     download(slug() + '-' + stamp() + '.residuals.csv', E.toResidualCsv(state.result), 'text/csv');
     toast('已导出逐点残差 CSV。');
   }
@@ -2351,7 +2368,7 @@
   }
 
   function exportSvg() {
-    if (!state.result || !state.charts) return;
+    if (!state.result || !state.charts || state.dataDirty || !figureNumberReady()) return;
     const r = state.result;
     const f = meta();
     const o = state.charts.overlay;
@@ -2404,6 +2421,24 @@
       toast('读取文件失败：' + err.message, true);
       return;
     }
+    if (state.sourceKind === 'demo') {
+      const demo = window.FIGREPRO_DEMOS.demos[state.demo];
+      const other = role === 'digitized' ? 'simulated' : 'digitized';
+      els[other + 'Text'].value = '';
+      state.fileName[other] = null;
+      state.fileSize[other] = 0;
+      state.hash[other] = null;
+      for (const [field, key] of Object.entries({
+        figureNo: 'number', figureTitle: 'title', sourceFile: 'sourceFile',
+        parameters: 'parameters', interpretation: 'interpretation'
+      })) {
+        if (els[field].value === demo.figure[key]) els[field].value = '';
+      }
+      state.result = null;
+      state.record = null;
+      clearResultView();
+      autoGrowMeta();
+    }
     clearAutomaticUnits();
     if (role === 'digitized') els.digitizedText.value = text;
     else els.simulatedText.value = text;
@@ -2415,7 +2450,10 @@
     state.parsed = null;
     invalidateForDataChange();
     updateDataNotes();
-    els.formStatus.textContent = '已载入 ' + file.name + '；请核对单位后按 Ctrl+Enter 计算。';
+    const hasBoth = els.digitizedText.value.trim() && els.simulatedText.value.trim();
+    els.formStatus.textContent = '已载入 ' + file.name + '。' + (hasBoth
+      ? '确认单位后即可重新对照。'
+      : '接着放入' + (role === 'digitized' ? '你的结果' : '参考数据') + '。');
     els.formStatus.className = 'form-status';
     markDraft();
     await refreshHashes();
@@ -2813,6 +2851,10 @@
   }
 
   function bindEvents() {
+    const toolbarMore = document.getElementById('toolbarMore');
+    toolbarMore.addEventListener('click', event => {
+      if (event.target.closest('button')) toolbarMore.open = false;
+    });
     $$('[data-demo]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (draftActive && !window.confirm('当前有本机草稿，是否清除草稿并载入演示？')) return;
@@ -2825,6 +2867,7 @@
     const resetAll = () => {
       if (draftActive && !window.confirm('清除当前材料和本机草稿？')) return;
       clearDraft();
+      els.restoreNotice.hidden = true;
       state.result = null;
       state.parsed = null;
       state.record = null;
@@ -2864,6 +2907,12 @@
       els.formStatus.className = 'form-status';
       openMaterials();
     };
+    $$('[data-reset]').forEach(button => button.addEventListener('click', resetAll));
+    els.dismissRestore.addEventListener('click', () => { els.restoreNotice.hidden = true; });
+    $$('[data-open-source]').forEach(button => button.addEventListener('click', () => {
+      openMaterials();
+      document.querySelector('[data-file-for="' + button.dataset.openSource + '"]').focus();
+    }));
     els.resetBtn.addEventListener('click', resetAll);
     if (els.resetBtnMobile) els.resetBtnMobile.addEventListener('click', resetAll);
 
@@ -2941,8 +2990,12 @@
     });
     els.errorFocus.addEventListener('click', () => {
       openMaterials();
-      if (els.digitizedText) els.digitizedText.focus();
-      else if (els.figureNo) els.figureNo.focus();
+      els[state.errorSource === 'simulated' ? 'simulatedText' : 'digitizedText'].focus();
+    });
+    els.errorAverage.addEventListener('click', () => {
+      els.duplicateX.value = 'mean';
+      markDraft();
+      runComparison();
     });
 
     if (els.materialsBtn) els.materialsBtn.addEventListener('click', () => { if (els.materialsDrawer.hidden) openMaterials(); else closeMaterials(); });
@@ -3157,12 +3210,17 @@
       'askQuestion', 'askThreadBtn', 'askCopyBtn', 'askImagesBtn', 'askPackBtn', 'askSendBtn', 'askStatus',
       'askThread', 'askRenderHolder', 'annotBtn', 'annotBar', 'annotClear', 'annotInput', 'queryBtn',
       'queryDialog', 'queryInput', 'queryList', 'queryHint', 'autoRunBtn', 'hintBar',
+      'startGuide', 'startGuideText', 'restoreNotice', 'dismissRestore', 'errorAverage',
     ].forEach((id) => { els[id] = document.getElementById(id); });
     els.appVersion = document.getElementById('appVersion');
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
     cacheEls();
+    const canAsk = typeof window.FIGREPRO_AI_BRIDGE === 'function';
+    [els.askBtn, els.regionAskBtn].forEach(button => {
+      button.textContent = canAsk ? '请 AI 分析' : '准备 AI 提问';
+    });
     els.appVersion.textContent = 'v' + E.VERSION;
     bindEvents();
     bindAskEvents();

@@ -93,7 +93,18 @@ kbd { padding: 0 3px; border: 1px solid var(--line); border-radius: 2px; backgro
 .linklike { padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 
 /* stage */
-.stage { position: relative; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); background: var(--panel); }
+.stage { position: relative; min-height: 0; display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); background: var(--panel); }
+.stage .start-guide { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; padding: 7px 10px; border-bottom: 1px solid var(--line); background: var(--paper, var(--panel)); }
+.stage .start-guide[hidden] { display: none; }
+.stage .start-guide span { margin-right: 4px; }
+.stage .start-guide .tbtn { min-height: 36px; }
+.stage:has(.start-guide:not([hidden])) .notices { top: auto; grid-row: 4; align-self: start; }
+.stage .plotbar { grid-row: 3; }
+.stage .charts { grid-row: 4; }
+.toolbar-more { display: block; }
+.toolbar-more summary { display: flex; align-items: center; list-style: none; cursor: pointer; }
+.toolbar-more summary::-webkit-details-marker { display: none; }
+.toolbar-menu { position: absolute; z-index: 20; inset-inline-end: 10px; margin-top: 4px; padding: 8px; display: grid; gap: 5px; min-width: 150px; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 8px 24px #0002; }
 .plotbar { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 3px 10px; border-bottom: 1px solid var(--line2); }
 .plotbar__title { display: flex; align-items: baseline; gap: 7px; min-width: 0; }
 .figlabel { font-size: 15px; font-weight: 700; white-space: nowrap; }
@@ -365,6 +376,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--i
 
 /* annotation toolbar */
 .annotbar { position: fixed; left: 10px; bottom: 30px; z-index: 44; display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); background: rgba(255,255,255,.98); animation: pop-in .14s ease-out; }
+.annotbar[hidden] { display: none; }
 .abtn { width: 26px; height: 24px; padding: 0; border: 1px solid transparent; background: none; color: var(--ink2); font-size: 12px; }
 .abtn:hover { border-color: var(--line); }
 .abtn.is-active { border-color: var(--accent2); background: var(--accent); color: #fff; }
@@ -508,7 +520,8 @@ input[type="text"], input[type="number"], select, textarea { padding: 7px 9px; f
   .gaps { min-width: 0; }
 }
 @media (max-width: 620px) {
-  .figsub { display: none; }
+  .plotbar__title { flex-basis: 100%; flex-wrap: wrap; }
+  .figsub { max-width: 100%; white-space: normal; }
   .plotbar__chips { flex-wrap: wrap; overflow: visible; }
   .plotbar { align-items: center; }
 }
@@ -581,6 +594,10 @@ th { font-size: 16.5px; }
 
 @media (max-width: 620px) {
   html, body, .topactions, .table-scroll { overscroll-behavior-x: contain; }
+  .topbar { overflow: visible; }
+  .topactions { overflow: visible; flex-wrap: wrap; }
+  .topactions #runBtn { display: none; }
+  .plotbar__tools #tableBtn { display: none; }
   .tbtn, .mobile-actions .tbtn, .dtab, .load-btn { min-height: 44px; font-size: 16px; }
   .iconbtn { min-width: 44px; min-height: 44px; }
   .figlabel { font-size: 21px; }
@@ -605,20 +622,35 @@ th { font-size: 16.5px; }
     <span class="hint" id="demoHint"></span>
     <div class="gaps" id="regionTabs" role="tablist" aria-label="差异缺口"></div>
     <div class="topactions">
-      <button type="button" class="tbtn" data-demo="A">演示 A</button>
-      <button type="button" class="tbtn" data-demo="B">B</button>
       <button type="button" class="tbtn tbtn--primary" id="runBtn" title="运行对照（Ctrl/⌘+Enter）">运行</button>
-      <button type="button" class="tbtn" id="materialsBtn" title="材料与设置（M）">材料</button>
-      <button type="button" class="tbtn" id="dataBtn" title="数据抽屉（D）">数据</button>
-      <button type="button" class="tbtn" id="askBtn" title="差异分析 / 询问 AI（A）">AI</button>
-      <button type="button" class="tbtn" id="annotBtn" title="批注（B）">批注</button>
-      <button type="button" class="tbtn" id="queryBtn" title="查询 / 跳转（Ctrl+K）">查询</button>
-      <button type="button" class="tbtn is-active" id="autoRunBtn" aria-pressed="true" title="输入变化后自动计算">自动</button>
-      <button type="button" class="iconbtn" id="openHelp" title="帮助（?）" aria-haspopup="dialog">?</button>
+      <button type="button" class="tbtn" id="materialsBtn" title="导入数据与设置（M）">导入数据</button>
+      <button type="button" class="tbtn" id="dataBtn" title="误差与导出（D）">误差与导出</button>
+      <details class="toolbar-more" id="toolbarMore">
+        <summary class="tbtn">更多工具</summary>
+        <div class="toolbar-menu">
+          <button type="button" class="tbtn" data-demo="A">演示 A</button>
+          <button type="button" class="tbtn" data-demo="B">演示 B</button>
+          <button type="button" class="tbtn" id="askBtn">准备 AI 提问</button>
+          <button type="button" class="tbtn" id="annotBtn" title="批注（B）">批注</button>
+          <button type="button" class="tbtn" id="queryBtn" title="查询 / 跳转（Ctrl+K）">查询</button>
+          <button type="button" class="tbtn is-active" id="autoRunBtn" aria-pressed="true" title="输入变化后自动计算">自动重算</button>
+          <button type="button" class="tbtn" id="openHelp" title="帮助（?）" aria-haspopup="dialog">用法</button>
+        </div>
+      </details>
     </div>
   </header>
 
   <main class="stage" id="main">
+    <div class="start-guide" id="startGuide" hidden>
+      <span id="startGuideText"></span>
+      <button type="button" class="tbtn" data-open-source="digitized">放入参考数据</button>
+      <button type="button" class="tbtn" data-open-source="simulated">放入你的结果</button>
+    </div>
+    <div class="start-guide" id="restoreNotice" hidden role="status">
+      <span>已找回上次未保存的输入、设置和批注。</span>
+      <button type="button" class="tbtn" data-reset>清空重新开始</button>
+      <button type="button" class="tbtn" id="dismissRestore">继续使用草稿</button>
+    </div>
     <div class="plotbar">
       <div class="plotbar__title">
         <span class="figlabel" id="resultFigure">—</span>
@@ -626,9 +658,9 @@ th { font-size: 16.5px; }
       </div>
       <div class="plotbar__chips" id="resultChips"></div>
       <div class="plotbar__tools">
-        <button type="button" class="tbtn" id="zoomResetBtn" hidden>全图</button>
-        <button type="button" class="tbtn" id="focusMaxBtn" disabled>最大偏差</button>
-        <button type="button" class="tbtn" id="tableBtn" disabled>逐点</button>
+        <button type="button" class="tbtn" id="zoomResetBtn" hidden>看全图</button>
+        <button type="button" class="tbtn" id="focusMaxBtn" disabled>跳到最大偏差</button>
+        <button type="button" class="tbtn" id="tableBtn" disabled>逐点数值</button>
       </div>
     </div>
 
@@ -642,16 +674,16 @@ th { font-size: 16.5px; }
         <p id="errorMessage"></p>
         <pre class="error-detail" id="errorDetail" hidden></pre>
         <div class="error-card__actions">
-          <button type="button" class="tbtn" data-demo="B">演示 B</button>
-          <button type="button" class="tbtn" id="errorFocus">回到材料</button>
+          <button type="button" class="tbtn" id="errorAverage" hidden>同一 x 取平均并继续</button>
+          <button type="button" class="tbtn" id="errorFocus">检查输入数据</button>
         </div>
       </div>
       <div class="stale-banner" id="staleBanner" hidden>
-        <strong>当前输入未通过，保留上一份有效结果</strong>
-        <span>保存与导出已暂停。</span>
+        <strong>图上是上一次的结果</strong>
+        <span>请重新对照后再保存或下载。</span>
       </div>
       <div class="empty-state" id="emptyState">
-        <p>载入 <button type="button" class="linklike" data-demo="A">演示 A</button> 或 <button type="button" class="linklike" data-demo="B">演示 B</button>，或打开「材料」粘贴 CSV。</p>
+        <p>点「导入数据」选择或粘贴两份 CSV，也可以先打开演示。</p>
       </div>
       <div class="result-head" id="resultHead" hidden></div>
     </div>
@@ -733,8 +765,9 @@ th { font-size: 16.5px; }
         <div id="provenance">
           <div class="prov-head">
             <span class="prov-stamp" id="provStamp">未保存</span>
-            <button type="button" class="tbtn tbtn--primary" id="saveBtn" disabled>保存</button>
+            <button type="button" class="tbtn tbtn--primary" id="saveBtn" disabled>存进本机记录</button>
           </div>
+          <p>本机记录只保存在当前浏览器，方便回来继续查。</p>
           <dl class="prov-list">
             <div><dt>创建时间</dt><dd id="provTime">—</dd></div>
             <div><dt>共同区间</dt><dd id="provInterval">—</dd></div>
@@ -743,11 +776,12 @@ th { font-size: 16.5px; }
             <div><dt>仿真 SHA-256</dt><dd id="provHashS" class="hash">—</dd></div>
             <div><dt>对照点 / 覆盖</dt><dd id="provCoverage">—</dd></div>
           </dl>
+          <h3>下载文件</h3>
           <div class="prov-actions">
-            <button type="button" class="tbtn" id="exportJsonBtn" disabled>JSON</button>
-            <button type="button" class="tbtn" id="exportCsvBtn" disabled>残差 CSV</button>
-            <button type="button" class="tbtn" id="exportMdBtn" disabled>报告 MD</button>
-            <button type="button" class="tbtn" id="exportSvgBtn" disabled>图表 SVG</button>
+            <button type="button" class="tbtn" id="exportJsonBtn" disabled>完整记录 (.json)</button>
+            <button type="button" class="tbtn" id="exportCsvBtn" disabled>逐点差值 (.csv)</button>
+            <button type="button" class="tbtn" id="exportMdBtn" disabled>复查简报 (.md)</button>
+            <button type="button" class="tbtn" id="exportSvgBtn" disabled>叠图与残差图 (.svg)</button>
           </div>
           <p class="prov-note" id="provNote"></p>
           <section class="history">
@@ -765,7 +799,7 @@ th { font-size: 16.5px; }
   <!-- ===================== 材料抽屉 ===================== -->
   <aside class="mat" id="materialsDrawer" hidden aria-label="材料与设置">
     <header class="mat__head">
-      <span>材料</span>
+      <span>导入数据与设置</span>
       <button type="button" class="iconbtn" id="materialsClose" aria-label="关闭材料抽屉">✕</button>
     </header>
     <div class="mat__body">
@@ -785,7 +819,7 @@ th { font-size: 16.5px; }
 
       <article class="data-card" data-role="digitized">
         <header class="data-card__head">
-          <h3><span class="dot dot--accent"></span>原图数字化点 <button type="button" class="help-dot" data-help="digitized" aria-label="数字化点说明">?</button></h3>
+          <h3><span class="dot dot--accent"></span>1. 参考数据 <button type="button" class="help-dot" data-help="digitized" aria-label="参考数据说明">?</button></h3>
           <span class="data-card__stat" id="digitizedStat">—</span>
         </header>
         <div class="dropzone" id="digitizedDrop">
@@ -799,7 +833,7 @@ th { font-size: 16.5px; }
 
       <article class="data-card" data-role="simulated">
         <header class="data-card__head">
-          <h3><span class="dot dot--ink"></span>仿真 / 拟合 <button type="button" class="help-dot" data-help="simulated" aria-label="仿真数据说明">?</button></h3>
+          <h3><span class="dot dot--ink"></span>2. 你的结果 <button type="button" class="help-dot" data-help="simulated" aria-label="对照数据说明">?</button></h3>
           <span class="data-card__stat" id="simulatedStat">—</span>
         </header>
         <div class="dropzone" id="simulatedDrop">
@@ -1894,9 +1928,9 @@ window.FIGREPRO_DEMOS = {
     setSource('manual', '已恢复上次的本机草稿');
     autoGrowMeta();
     markDraft();
-    if (els.digitizedText.value && els.simulatedText.value && els.figureNo.value.trim()) await runComparison();
+    els.restoreNotice.hidden = false;
+    if (els.digitizedText.value && els.simulatedText.value) await runComparison();
     else openMaterials();
-    toast('已恢复上次的本机草稿。');
     return true;
   }
 
@@ -2081,6 +2115,8 @@ window.FIGREPRO_DEMOS = {
   function setSource(kind, hint, demoKey) {
     state.sourceKind = kind;
     state.demo = demoKey || null;
+    els.startGuide.hidden = kind !== 'demo' && kind !== 'none';
+    els.startGuideText.textContent = kind === 'demo' ? '正在看演示。换成自己的两份 CSV' : '选择两份 CSV 开始对照';
     els.sourceBadge.className = 'badge';
     if (kind === 'demo') {
       els.sourceBadge.textContent = '演示 ' + (demoKey || '') + ' · 合成数据';
@@ -2254,8 +2290,27 @@ window.FIGREPRO_DEMOS = {
 
   function showError(err) {
     const code = err && err.code ? err.code : 'BAD_INPUT';
-    const title = ERROR_COPY[code] || '检查输入与设置';
-    const message = ERROR_MESSAGES[code] || (err && err.message ? err.message : String(err));
+    const details = err?.details || {};
+    const title = code === 'UNIT_MISMATCH' && details.axis
+      ? '两份数据的 ' + details.axis + ' 轴单位有冲突'
+      : ERROR_COPY[code] || '检查输入与设置';
+    const isPercent = unit => /^%$|^percent$/i.test(unit || '');
+    const isFraction = unit => /^fraction$|^ratio$/i.test(unit || '');
+    const percentSide = isPercent(details.comparison) && isFraction(details.reference) ? 'simulated'
+      : isPercent(details.reference) && isFraction(details.comparison) ? 'digitized' : null;
+    state.errorSource = percentSide || details.role || (code === 'UNIT_MISMATCH' ? 'simulated' : 'digitized');
+    const sourceName = state.errorSource === 'digitized' ? '参考数据' : '你的结果';
+    const filename = state.fileName[state.errorSource];
+    const source = filename ? '「' + filename + '」' : '「' + sourceName + '」';
+    let message = ERROR_MESSAGES[code] || (err && err.message ? err.message : String(err));
+    if (code === 'UNIT_MISMATCH') {
+      message = percentSide
+        ? '把' + source + '的 ' + details.axis + ' 列数值除以 100，并把表头改成与另一份相同的单位。改完后重新对照。'
+        : '先核对下面列出的单位。需要换算时，请同时修改该份 CSV 的数值和表头，再重新对照。';
+    }
+    if (code === 'DUPLICATE_X') message = source + '里有重复的横坐标。若是同一点的平行测量，可以取平均继续。录错的行可以回去修改。';
+    els.errorAverage.hidden = code !== 'DUPLICATE_X';
+    els.errorFocus.textContent = '去检查' + sourceName;
     const hadResult = !!(state.result && state.result.ok);
     state.resultIsPrevious = hadResult;
     state.dataDirty = true;
@@ -2317,15 +2372,6 @@ window.FIGREPRO_DEMOS = {
 
   async function runComparison(opts) {
     clearError();
-    const figureNo = els.figureNo.value.trim();
-    if (!figureNo) {
-      els.figureNo.classList.add('input-invalid');
-      els.formStatus.textContent = '请先填图号（如：图 3(b)），记录才有出处。';
-      els.formStatus.className = 'form-status is-error';
-      ['saveBtn', 'exportJsonBtn', 'exportCsvBtn', 'exportMdBtn', 'exportSvgBtn'].forEach((k) => { els[k].disabled = true; });
-      els.figureNo.focus();
-      return;
-    }
     els.figureNo.classList.remove('input-invalid');
     const dText = els.digitizedText.value;
     const sText = els.simulatedText.value;
@@ -2418,10 +2464,10 @@ window.FIGREPRO_DEMOS = {
     state.resultIsPrevious = false;
 
     const f = meta();
-    els.resultFigure.textContent = f.number || '未编号';
+    els.resultFigure.textContent = f.number || '未命名对照';
     const subParts = [];
     if (f.title) subParts.push(f.title);
-    subParts.push('N = ' + result.metrics.n);
+    subParts.push(result.metrics.n + ' 个可比点 · 横坐标重合范围 ' + fmt(result.interval.xMin, 6) + '–' + fmt(result.interval.xMax, 6));
     els.resultSub.textContent = subParts.join(' · ');
 
     const chips = [];
@@ -2457,7 +2503,6 @@ window.FIGREPRO_DEMOS = {
     els.focusMaxBtn.disabled = false;
     els.tableBtn.disabled = false;
     showHintOnce();
-    if (els.annotBar) els.annotBar.hidden = false;
   }
 
   function renderMetrics() {
@@ -3517,7 +3562,7 @@ window.FIGREPRO_DEMOS = {
     if (!state.autoRun) return;
     clearTimeout(state.autoTimer);
     state.autoTimer = setTimeout(() => {
-      if (!els.figureNo || !els.figureNo.value.trim()) return;
+      if (!els.digitizedText.value.trim() || !els.simulatedText.value.trim()) return;
       runComparison({ auto: true });
     }, 420);
   }
@@ -3826,7 +3871,9 @@ window.FIGREPRO_DEMOS = {
   }
 
   function openAskDialog() {
-    if (!state.result) { toast('先完成一次对照', true); return; }
+    if (!state.result || state.dataDirty) { toast('请先用当前数据完成对照', true); return; }
+    const connected = typeof window.FIGREPRO_AI_BRIDGE === 'function';
+    els.askSendBtn.hidden = !connected;
     const sel = els.askRegionSelect;
     if (sel) {
       sel.innerHTML = (state.regions || []).map((rg) => '<option value="' + esc(rg.id) + '">' + esc(rg.id + ' · ' + severityText(rg) + ' · ' + rg.pattern) + '</option>').join('');
@@ -3835,7 +3882,7 @@ window.FIGREPRO_DEMOS = {
     }
     renderAskFacts();
     renderAskThread();
-    if (els.askStatus) els.askStatus.textContent = '';
+    if (els.askStatus) els.askStatus.textContent = connected ? '可以把当前区间和两张图发给已接入的模型。' : '可以复制提问，下载两张图，然后一起粘贴到你常用的 AI 对话。';
     if (els.askDialog && typeof els.askDialog.showModal === 'function') els.askDialog.showModal();
     else if (els.askDialog) els.askDialog.setAttribute('open', '');
     if (els.askQuestion) els.askQuestion.focus();
@@ -3921,12 +3968,7 @@ window.FIGREPRO_DEMOS = {
   function saveRecord() {
     if (!state.result) { toast('先完成一次对照。', true); return; }
     if (state.dataDirty) { toast('材料已改，请重新计算后再保存。', true); return; }
-    if (!els.figureNo.value.trim()) {
-      els.figureNo.classList.add('input-invalid');
-      els.figureNo.focus();
-      toast('请先填图号，记录才有出处。', true);
-      return;
-    }
+    if (!figureNumberReady()) return;
     const record = buildRecord();
     if (!record) return;
     const list = loadRecords();
@@ -4087,8 +4129,17 @@ window.FIGREPRO_DEMOS = {
     toast('已删除本机记录。');
   }
 
+  function figureNumberReady() {
+    if (els.figureNo.value.trim()) return true;
+    els.figureNo.classList.add('input-invalid');
+    els.figureNo.focus();
+    toast('先填图号或一个方便查找的编号，再保存或下载。', true);
+    return false;
+  }
+
   function exportRecord() {
     if (!state.result || state.dataDirty) { toast('先完成一次对照。', true); return; }
+    if (!figureNumberReady()) return;
     return buildRecord();
   }
 
@@ -4125,7 +4176,7 @@ window.FIGREPRO_DEMOS = {
   }
 
   function exportCsv() {
-    if (!state.result || state.dataDirty) return;
+    if (!state.result || state.dataDirty || !figureNumberReady()) return;
     download(slug() + '-' + stamp() + '.residuals.csv', E.toResidualCsv(state.result), 'text/csv');
     toast('已导出逐点残差 CSV。');
   }
@@ -4142,7 +4193,7 @@ window.FIGREPRO_DEMOS = {
   }
 
   function exportSvg() {
-    if (!state.result || !state.charts) return;
+    if (!state.result || !state.charts || state.dataDirty || !figureNumberReady()) return;
     const r = state.result;
     const f = meta();
     const o = state.charts.overlay;
@@ -4195,6 +4246,24 @@ window.FIGREPRO_DEMOS = {
       toast('读取文件失败：' + err.message, true);
       return;
     }
+    if (state.sourceKind === 'demo') {
+      const demo = window.FIGREPRO_DEMOS.demos[state.demo];
+      const other = role === 'digitized' ? 'simulated' : 'digitized';
+      els[other + 'Text'].value = '';
+      state.fileName[other] = null;
+      state.fileSize[other] = 0;
+      state.hash[other] = null;
+      for (const [field, key] of Object.entries({
+        figureNo: 'number', figureTitle: 'title', sourceFile: 'sourceFile',
+        parameters: 'parameters', interpretation: 'interpretation'
+      })) {
+        if (els[field].value === demo.figure[key]) els[field].value = '';
+      }
+      state.result = null;
+      state.record = null;
+      clearResultView();
+      autoGrowMeta();
+    }
     clearAutomaticUnits();
     if (role === 'digitized') els.digitizedText.value = text;
     else els.simulatedText.value = text;
@@ -4206,7 +4275,10 @@ window.FIGREPRO_DEMOS = {
     state.parsed = null;
     invalidateForDataChange();
     updateDataNotes();
-    els.formStatus.textContent = '已载入 ' + file.name + '；请核对单位后按 Ctrl+Enter 计算。';
+    const hasBoth = els.digitizedText.value.trim() && els.simulatedText.value.trim();
+    els.formStatus.textContent = '已载入 ' + file.name + '。' + (hasBoth
+      ? '确认单位后即可重新对照。'
+      : '接着放入' + (role === 'digitized' ? '你的结果' : '参考数据') + '。');
     els.formStatus.className = 'form-status';
     markDraft();
     await refreshHashes();
@@ -4604,6 +4676,10 @@ window.FIGREPRO_DEMOS = {
   }
 
   function bindEvents() {
+    const toolbarMore = document.getElementById('toolbarMore');
+    toolbarMore.addEventListener('click', event => {
+      if (event.target.closest('button')) toolbarMore.open = false;
+    });
     $$('[data-demo]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (draftActive && !window.confirm('当前有本机草稿，是否清除草稿并载入演示？')) return;
@@ -4616,6 +4692,7 @@ window.FIGREPRO_DEMOS = {
     const resetAll = () => {
       if (draftActive && !window.confirm('清除当前材料和本机草稿？')) return;
       clearDraft();
+      els.restoreNotice.hidden = true;
       state.result = null;
       state.parsed = null;
       state.record = null;
@@ -4655,6 +4732,12 @@ window.FIGREPRO_DEMOS = {
       els.formStatus.className = 'form-status';
       openMaterials();
     };
+    $$('[data-reset]').forEach(button => button.addEventListener('click', resetAll));
+    els.dismissRestore.addEventListener('click', () => { els.restoreNotice.hidden = true; });
+    $$('[data-open-source]').forEach(button => button.addEventListener('click', () => {
+      openMaterials();
+      document.querySelector('[data-file-for="' + button.dataset.openSource + '"]').focus();
+    }));
     els.resetBtn.addEventListener('click', resetAll);
     if (els.resetBtnMobile) els.resetBtnMobile.addEventListener('click', resetAll);
 
@@ -4732,8 +4815,12 @@ window.FIGREPRO_DEMOS = {
     });
     els.errorFocus.addEventListener('click', () => {
       openMaterials();
-      if (els.digitizedText) els.digitizedText.focus();
-      else if (els.figureNo) els.figureNo.focus();
+      els[state.errorSource === 'simulated' ? 'simulatedText' : 'digitizedText'].focus();
+    });
+    els.errorAverage.addEventListener('click', () => {
+      els.duplicateX.value = 'mean';
+      markDraft();
+      runComparison();
     });
 
     if (els.materialsBtn) els.materialsBtn.addEventListener('click', () => { if (els.materialsDrawer.hidden) openMaterials(); else closeMaterials(); });
@@ -4948,12 +5035,17 @@ window.FIGREPRO_DEMOS = {
       'askQuestion', 'askThreadBtn', 'askCopyBtn', 'askImagesBtn', 'askPackBtn', 'askSendBtn', 'askStatus',
       'askThread', 'askRenderHolder', 'annotBtn', 'annotBar', 'annotClear', 'annotInput', 'queryBtn',
       'queryDialog', 'queryInput', 'queryList', 'queryHint', 'autoRunBtn', 'hintBar',
+      'startGuide', 'startGuideText', 'restoreNotice', 'dismissRestore', 'errorAverage',
     ].forEach((id) => { els[id] = document.getElementById(id); });
     els.appVersion = document.getElementById('appVersion');
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
     cacheEls();
+    const canAsk = typeof window.FIGREPRO_AI_BRIDGE === 'function';
+    [els.askBtn, els.regionAskBtn].forEach(button => {
+      button.textContent = canAsk ? '请 AI 分析' : '准备 AI 提问';
+    });
     els.appVersion.textContent = 'v' + E.VERSION;
     bindEvents();
     bindAskEvents();
