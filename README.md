@@ -2,6 +2,8 @@
 
 公开仓库包含可重建的工作台、插件和源数据样例。个人运行日志、原始会话与参赛归档保存在本机。可用 `npm test` 验证核心与工具，并用 `npm run build:web` 重建离线页面。
 
+[在线工作台](https://very12345.github.io/figure-repro-dsh/web/workbench.standalone.html) · [公开复现反馈与设计依据](docs/reproduction-pain-points.md)
+
 > 12 月 3 日北大第四期效率赛 · 个人科研插件 · `challenge-cc48cba0`
 >
 > 本题唯一写入目录：`figure-repro/`。不提交、不部署、不改全局 Harness 设置。
