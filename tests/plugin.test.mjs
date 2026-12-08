@@ -129,6 +129,21 @@ test('plugin core: read failure is reported, not thrown', async () => {
   assert.match(value.message, /无法读取 CSV/);
 });
 
+test('plugin core: incompatible unit labels stop comparison before writing artifacts', async () => {
+  const def = mockContext();
+  const value = await def.execute({
+    digitized_path: path.join(SAMPLES, 'demo-A-digitized.csv'),
+    simulated_path: path.join(SAMPLES, 'demo-A-simulation.csv'),
+    unit_y: '%',
+    out_dir: OUT,
+  }, { signal: new AbortController().signal });
+  assert.equal(value.ok, false);
+  assert.equal(value.code, 'UNIT_MISMATCH');
+  assert.equal(value.details.axis, 'y');
+  assert.equal(value.artifacts, undefined);
+  assert.match(def.output.render({}, value)[0].text, /坐标单位不一致/);
+});
+
 test.after(async () => {
   const resolved = path.resolve(OUT);
   assert.ok(resolved.includes(path.join(ROOT, '.test-out')), 'test output stays inside the repo');

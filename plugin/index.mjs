@@ -39,6 +39,7 @@ const ERROR_TITLES = {
   DUPLICATE_X: 'x 有重复，插值会有歧义',
   TOO_FEW_POINTS: '可比点太少',
   MISSING_COLUMN: '找不到 x / y 列',
+  UNIT_MISMATCH: '对照的坐标单位不一致',
   EMPTY_INPUT: 'CSV 没有可用数据',
   BAD_CSV: 'CSV 格式有问题',
   BAD_OPTION: '对照设置不合法',
@@ -89,6 +90,9 @@ function renderError(code, message, details) {
     if (details.duplicates) details.duplicates.forEach((d) => lines.push(`重复 x = ${d.x}，行 ${d.lines.join('、')}`));
     if (details.used != null) lines.push(`区间内仅有 ${details.used} 个数字化点。`);
     if (details.found) lines.push(`表头：${details.found.join(' | ')}`);
+    if (code === 'UNIT_MISMATCH') {
+      lines.push(`${details.axis} 轴：参考 ${details.reference || '未声明'}，对照 ${details.comparison || '未声明'}${details.declared ? '，用户填写 ' + details.declared : ''}。`);
+    }
   }
   lines.push('工作台不会外推，也不会静默补点；请检查单位、坐标轴方向或换一段数据。');
   return lines.join('\n');
@@ -209,11 +213,13 @@ export function apply(ctx) {
       const duplicateX = args.duplicate_x || 'error';
       let parsed;
       let result;
+      let units;
       try {
         parsed = {
           digitized: core.parseCsv(digitizedText, 'digitized', { duplicateX }),
           simulated: core.parseCsv(simulatedText, 'simulated', { duplicateX }),
         };
+        units = core.checkCsvUnits(parsed, { unitX: args.unit_x, unitY: args.unit_y });
         result = core.compare({
           digitized: parsed.digitized.points,
           simulated: parsed.simulated.points,
@@ -246,8 +252,8 @@ export function apply(ctx) {
         title: (args.figure_title || '').trim(),
         sourceFile: (args.source_file || '').trim(),
         sourceNote: (args.source_note || '').trim(),
-        unitX: (args.unit_x || parsed.digitized.unitX || '').trim(),
-        unitY: (args.unit_y || parsed.digitized.unitY || '').trim(),
+        unitX: units.unitX,
+        unitY: units.unitY,
         parameters: (args.parameters || '').trim(),
         interpretation: (args.interpretation || '').trim(),
       };

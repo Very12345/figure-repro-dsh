@@ -11,6 +11,11 @@
   const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
   const NS = 'http://www.w3.org/2000/svg';
   const RECORD_KEY = 'figure-repro.records.v1';
+  const DRAFT_KEY = 'figure-repro.draft.v1';
+  const DRAFT_FIELDS = [
+    'figureNo', 'figureTitle', 'sourceFile', 'unitX', 'unitY', 'tolerance', 'parameters',
+    'interpretation', 'digitizedText', 'simulatedText', 'interpolation', 'duplicateX', 'xMin', 'xMax'
+  ];
   const MAX_RECORDS = 20;
   const MAX_FILE_BYTES = 5 * 1024 * 1024;
   const MINUS = '\u2212';
@@ -51,6 +56,63 @@
   };
 
   const els = {};
+  let draftActive = false;
+  let draftTimer;
+
+  function guardExit(event) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+
+  function persistDraft() {
+    if (!draftActive) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        fields: Object.fromEntries(DRAFT_FIELDS.map(id => [id, els[id].value])),
+        files: state.fileName,
+        annotations: state.annot.items,
+        automaticUnits: state.automaticUnits || {}
+      }));
+    } catch (err) { /* 浏览器存储容量不足时仍保留退出提示 */ }
+  }
+
+  function markDraft() {
+    if (!draftActive) window.addEventListener('beforeunload', guardExit);
+    draftActive = true;
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(persistDraft, 240);
+  }
+
+  function clearDraft() {
+    draftActive = false;
+    clearTimeout(draftTimer);
+    window.removeEventListener('beforeunload', guardExit);
+    try { localStorage.removeItem(DRAFT_KEY); } catch (err) { /* storage blocked */ }
+  }
+
+  async function restoreDraft() {
+    let draft;
+    try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (err) { return false; }
+    if (!draft?.fields) return false;
+    for (const id of DRAFT_FIELDS) {
+      if (typeof draft.fields[id] === 'string') els[id].value = draft.fields[id];
+    }
+    state.fileName = { digitized: draft.files?.digitized || null, simulated: draft.files?.simulated || null };
+    state.automaticUnits = draft.automaticUnits || {};
+    state.annot.items = Array.isArray(draft.annotations) ? draft.annotations : [];
+    setSource('manual', '已恢复上次的本机草稿');
+    autoGrowMeta();
+    markDraft();
+    if (els.digitizedText.value && els.simulatedText.value && els.figureNo.value.trim()) await runComparison();
+    else openMaterials();
+    toast('已恢复上次的本机草稿。');
+    return true;
+  }
+
+  window.addEventListener('pagehide', persistDraft);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') persistDraft();
+  });
 
   /* ------------------------------------------------------------------ */
   /* small utilities                                                     */
@@ -259,6 +321,7 @@
     els.sourceFile.value = demo.figure.sourceFile;
     els.unitX.value = demo.figure.unitX;
     els.unitY.value = demo.figure.unitY;
+    state.automaticUnits = { unitX: els.unitX.value, unitY: els.unitY.value };
     els.parameters.value = demo.figure.parameters;
     els.interpretation.value = demo.figure.interpretation;
     els.digitizedText.value = demo.digitized.text;
@@ -308,10 +371,18 @@
   /* run / errors                                                        */
   /* ------------------------------------------------------------------ */
 
+  function clearAutomaticUnits() {
+    for (const [key, value] of Object.entries(state.automaticUnits || {})) {
+      if (els[key].value === value) els[key].value = '';
+    }
+    state.automaticUnits = {};
+  }
+
   const ERROR_COPY = {
     EMPTY_INPUT: '这份 CSV 没有可用的数据行',
     BAD_CSV: 'CSV 格式有问题',
     MISSING_COLUMN: '找不到 x / y 列',
+    UNIT_MISMATCH: '对照的坐标单位不一致',
     BAD_NUMBER: '有行不是有限的 x / y 数字',
     DUPLICATE_X: 'x 有重复，插值会有歧义',
     TOO_FEW_POINTS: '可比点太少',
@@ -326,6 +397,7 @@
     EMPTY_INPUT: '没有可用的数据行。请确认文件不是只有表头或注释。',
     BAD_CSV: 'CSV 的引号或分隔符不完整；请检查文件格式。',
     MISSING_COLUMN: '表头里找不到 x / y 列。请把两列命名为 x 和 y，或去掉表头只留两列数字。',
+    UNIT_MISMATCH: '请先换算数据，统一两份 CSV 的坐标单位，再确认材料里的单位设置。',
     BAD_NUMBER: '有行的 x 或 y 不是有限的十进制数。下方列出具体行号；支持点号小数，不支持 NaN / inf。',
     DUPLICATE_X: '同一个 x 出现多次，插值会有歧义。请修正源文件，或在「对照设置」里选择“重复 x 取 y 均值”。',
     TOO_FEW_POINTS: '共同区间内的数字化点不足 3 个，无法给出有意义的误差指标。',
@@ -360,6 +432,11 @@
       if (d.interval) lines.push('共同区间：' + fmt(d.interval[0], 8) + ' – ' + fmt(d.interval[1], 8));
       if (d.used != null) lines.push('区间内只有 ' + d.used + ' 个数字化点，至少需要 ' + (d.minPoints || 3) + ' 个。');
       else lines.push('当前只有 ' + (d.count == null ? '?' : d.count) + ' 个不同 x 的点。');
+    } else if (code === 'UNIT_MISMATCH') {
+      lines.push('需要核对的坐标轴：' + d.axis);
+      lines.push('参考数据：' + (d.reference || '未声明'));
+      lines.push('对照数据：' + (d.comparison || '未声明'));
+      if (d.declared) lines.push('材料设置：' + d.declared);
     } else if (code === 'MISSING_COLUMN') {
       if (d.found) lines.push('表头：' + d.found.join(' | '));
       lines.push('请把两列命名为 x 和 y（可带单位，如 x (eV), y (a.u.)），或去掉表头只留两列数字。');
@@ -463,6 +540,7 @@
     const sText = els.simulatedText.value;
     let parsed;
     let result;
+    let units;
     try {
       const opt = optionsFromForm();
       const duplicated = opt.duplicateX;
@@ -470,6 +548,7 @@
         digitized: E.parseCsv(dText, 'digitized', { duplicateX: duplicated }),
         simulated: E.parseCsv(sText, 'simulated', { duplicateX: duplicated }),
       };
+      units = E.checkCsvUnits(parsed, { unitX: els.unitX.value, unitY: els.unitY.value });
       result = E.compare({
         digitized: parsed.digitized.points,
         simulated: parsed.simulated.points,
@@ -497,8 +576,13 @@
     state.hoverIndex = -1;
     state.hoverSource = null;
     state.lastRunAt = new Date();
-    if (!els.unitX.value.trim() && parsed.digitized.unitX) els.unitX.value = parsed.digitized.unitX;
-    if (!els.unitY.value.trim() && parsed.digitized.unitY) els.unitY.value = parsed.digitized.unitY;
+    for (const [axis, unit] of Object.entries(units)) {
+      if (!els[axis].value.trim() && unit) {
+        els[axis].value = unit;
+        (state.automaticUnits ||= {})[axis] = unit;
+      }
+    }
+    state.plotUnits = units;
     updateDataNotes();
     await refreshHashes();
     renderResult();
@@ -878,6 +962,8 @@
 
   function axisFrame(svg, box, xTicks, yTicks, xLabel, yLabel, opts) {
     opts = opts || {};
+    const tickSize = opts.readable ? 17 : 15;
+    const titleSize = opts.readable ? 18 : 16;
     const x = makeScale([xTicks.min, xTicks.max], [box.left, box.right]);
     const y = makeScale([yTicks.min, yTicks.max], [box.bottom, box.top]);
     const g = svgEl('g', { 'aria-hidden': 'true' });
@@ -898,7 +984,7 @@
       const px = x(v);
       g.appendChild(svgEl('line', { x1: px, x2: px, y1: box.bottom, y2: box.bottom + 4, stroke: '#202b3f', 'stroke-width': 1 }));
       g.appendChild(svgEl('text', {
-        x: px, y: box.bottom + 24, 'text-anchor': 'middle', 'font-size': 15, fill: '#6b6f75', 'font-family': MONO,
+        x: px, y: box.bottom + 24, 'text-anchor': 'middle', 'font-size': tickSize, fill: '#3f4650', 'font-family': MONO,
       }, tickText(v, xTicks.step)));
     });
     // y tick labels
@@ -906,15 +992,17 @@
       const py = y(v);
       g.appendChild(svgEl('line', { x1: box.left - 4, x2: box.left, y1: py, y2: py, stroke: '#202b3f', 'stroke-width': 1 }));
       g.appendChild(svgEl('text', {
-        x: box.left - 11, y: py + 5, 'text-anchor': 'end', 'font-size': 15, fill: '#6b6f75', 'font-family': MONO,
+        x: box.left - 11, y: py + 5, 'text-anchor': 'end', 'font-size': tickSize, fill: '#3f4650', 'font-family': MONO,
       }, tickText(v, yTicks.step)));
     });
     // axis titles
     g.appendChild(svgEl('text', {
-      x: (box.left + box.right) / 2, y: box.bottom + 52, 'text-anchor': 'middle', 'font-size': 16, fill: '#3f4650', 'letter-spacing': '0.03em',
+      x: (box.left + box.right) / 2, y: box.bottom + 52, 'text-anchor': 'middle', 'font-size': titleSize, fill: '#3f4650',
     }, xLabel));
-    const yTitle = svgEl('text', {
-      x: 0, y: 0, 'text-anchor': 'middle', 'font-size': 16, fill: '#3f4650', 'letter-spacing': '0.03em',
+    const yTitle = svgEl('text', opts.readable ? {
+      x: box.left, y: box.top - 7, 'text-anchor': 'start', 'font-size': titleSize, fill: '#3f4650',
+    } : {
+      x: 0, y: 0, 'text-anchor': 'middle', 'font-size': titleSize, fill: '#3f4650',
       transform: 'translate(25 ' + ((box.top + box.bottom) / 2) + ') rotate(-90)',
     }, yLabel);
     g.appendChild(yTitle);
@@ -946,8 +1034,8 @@
 
     const r = state.result;
     const box = chartBox(w, h);
-    const ux = unitLabel(els.unitX.value, 'x');
-    const uy = unitLabel(els.unitY.value, 'y');
+    const ux = unitLabel(state.plotUnits?.unitX, 'x');
+    const uy = unitLabel(state.plotUnits?.unitY, 'y');
     const domain = opts.domain || state.view || { xMin: r.interval.xMin, xMax: r.interval.xMax };
     const rows = r.rows.filter((row) => row.x >= domain.xMin - 1e-12 && row.x <= domain.xMax + 1e-12);
     const simPoints = (state.parsed ? state.parsed.simulated.points : [])
@@ -966,12 +1054,13 @@
     yTicks.ticks = yTicks.ticks.filter((v) => v >= yLo - 1e-9 && v <= yHi + 1e-9);
     yTicks.min = yLo;
     yTicks.max = yHi;
-    const xTicks = niceTicks(domain.xMin, domain.xMax, 5);
+    const readable = main && w <= 520;
+    const xTicks = niceTicks(domain.xMin, domain.xMax, readable ? 3 : 5);
     xTicks.ticks = xTicks.ticks.filter((v) => v >= domain.xMin - 1e-9 && v <= domain.xMax + 1e-9);
     xTicks.min = domain.xMin;
     xTicks.max = domain.xMax;
 
-    const scales = axisFrame(svg, box, xTicks, yTicks, 'x / ' + ux, 'y / ' + uy);
+    const scales = axisFrame(svg, box, xTicks, yTicks, 'x / ' + ux, 'y / ' + uy, { readable });
 
     const clipId = 'overlay-clip';
     const defs = svgEl('defs');
@@ -1086,8 +1175,8 @@
 
     const r = state.result;
     const box = chartBox(w, h);
-    const ux = unitLabel(els.unitX.value, 'x');
-    const uy = unitLabel(els.unitY.value, 'y');
+    const ux = unitLabel(state.plotUnits?.unitX, 'x');
+    const uy = unitLabel(state.plotUnits?.unitY, 'y');
     const maxAbs = Math.max(r.metrics.maxAbs, r.metrics.rmse, 1e-12);
     const prelim = niceTicks(-maxAbs * 1.35, maxAbs * 1.35, 4);
     const limit = Math.max(Math.abs(prelim.min), Math.abs(prelim.max));
@@ -1096,12 +1185,13 @@
     const domain = opts.domain || state.view || { xMin: r.interval.xMin, xMax: r.interval.xMax };
     const rows = r.rows.filter((row) => row.x >= domain.xMin - 1e-12 && row.x <= domain.xMax + 1e-12);
     if (!rows.length) return;
-    const xTicks = niceTicks(domain.xMin, domain.xMax, 5);
+    const readable = main && w <= 520;
+    const xTicks = niceTicks(domain.xMin, domain.xMax, readable ? 3 : 5);
     xTicks.ticks = xTicks.ticks.filter((v) => v >= domain.xMin - 1e-9 && v <= domain.xMax + 1e-9);
     xTicks.min = domain.xMin;
     xTicks.max = domain.xMax;
 
-    const scales = axisFrame(svg, box, xTicks, yTicks, 'x / ' + ux, 'Δ / ' + uy);
+    const scales = axisFrame(svg, box, xTicks, yTicks, 'x / ' + ux, 'Δ / ' + uy, { readable });
     const y0 = scales.sy(0);
     // ±RMSE band
     if (r.metrics.rmse > 0) {
@@ -2060,6 +2150,7 @@
     state.record = record;
     state.saved = true;
     state.metaDirty = false;
+    clearDraft();
     renderProvenance();
     renderResultChips();
     renderHistory();
@@ -2133,18 +2224,20 @@
   function loadRecord(idx) {
     const rec = loadRecords()[idx];
     if (!rec || !rec.result || !rec.result.ok) { toast('这条记录缺少结果，无法载入。', true); return; }
+    if (draftActive && !window.confirm('当前有本机草稿，是否清除草稿并载入历史记录？')) return;
+    clearDraft();
     const f = rec.figure || {};
     els.figureNo.value = f.number || '';
     els.figureTitle.value = f.title || '';
     els.sourceFile.value = f.sourceFile || '';
     els.unitX.value = f.unitX || '';
     els.unitY.value = f.unitY || '';
+    state.plotUnits = { unitX: els.unitX.value, unitY: els.unitY.value };
+    state.automaticUnits = {};
     els.parameters.value = f.parameters || '';
     els.interpretation.value = f.interpretation || '';
-    if (rec.sourceText) {
-      els.digitizedText.value = rec.sourceText.digitized || '';
-      els.simulatedText.value = rec.sourceText.simulated || '';
-    }
+    els.digitizedText.value = rec.sourceText?.digitized || '';
+    els.simulatedText.value = rec.sourceText?.simulated || '';
     autoGrowMeta();
     state.fileName.digitized = rec.inputs && rec.inputs.digitized ? rec.inputs.digitized.fileName : null;
     state.fileName.simulated = rec.inputs && rec.inputs.simulated ? rec.inputs.simulated.fileName : null;
@@ -2311,6 +2404,7 @@
       toast('读取文件失败：' + err.message, true);
       return;
     }
+    clearAutomaticUnits();
     if (role === 'digitized') els.digitizedText.value = text;
     else els.simulatedText.value = text;
     state.fileName[role] = file.name;
@@ -2323,6 +2417,7 @@
     updateDataNotes();
     els.formStatus.textContent = '已载入 ' + file.name + '；请核对单位后按 Ctrl+Enter 计算。';
     els.formStatus.className = 'form-status';
+    markDraft();
     await refreshHashes();
     if (state.result) renderProvenance();
     scheduleAutoRun();
@@ -2490,6 +2585,7 @@
       color: '#FF6B00',
       createdAt: new Date().toISOString(),
     });
+    markDraft();
     renderCharts();
   }
 
@@ -2509,6 +2605,7 @@
     });
     if (best >= 0) {
       state.annot.items.splice(best, 1);
+      markDraft();
       renderCharts();
       toast('已擦除 1 条批注');
     }
@@ -2588,6 +2685,7 @@
             color: '#FF6B00',
             createdAt: new Date().toISOString(),
           });
+          markDraft();
         }
         renderCharts();
       }
@@ -2716,12 +2814,17 @@
 
   function bindEvents() {
     $$('[data-demo]').forEach((btn) => {
-      btn.addEventListener('click', () => loadDemo(btn.dataset.demo, { run: true }));
+      btn.addEventListener('click', () => {
+        if (draftActive && !window.confirm('当前有本机草稿，是否清除草稿并载入演示？')) return;
+        clearDraft();
+        loadDemo(btn.dataset.demo, { run: true });
+      });
     });
     els.runBtn.addEventListener('click', () => runComparison());
     if (els.runBtnMobile) els.runBtnMobile.addEventListener('click', () => runComparison());
     const resetAll = () => {
-
+      if (draftActive && !window.confirm('清除当前材料和本机草稿？')) return;
+      clearDraft();
       state.result = null;
       state.parsed = null;
       state.record = null;
@@ -2741,6 +2844,7 @@
       els.sourceFile.value = '';
       els.unitX.value = '';
       els.unitY.value = '';
+      state.automaticUnits = {};
       els.parameters.value = '';
       els.interpretation.value = '';
       els.tolerance.value = '';
@@ -2766,20 +2870,31 @@
     ['digitizedText', 'simulatedText', 'interpolation', 'duplicateX', 'xMin', 'xMax', 'tolerance'].forEach((id) => {
       els[id].addEventListener('input', () => {
         if (id === 'digitizedText' || id === 'simulatedText') {
+          clearAutomaticUnits();
           state.hash[id === 'digitizedText' ? 'digitized' : 'simulated'] = null;
           if (state.sourceKind === 'demo') setSource('manual', '演示文本已被编辑；当前内容不再等于内置样例');
           else if (state.sourceKind === 'none') setSource('manual', '粘贴或手工输入的数据；请确认源文件与单位');
         }
         invalidateForDataChange();
+        markDraft();
         updateDataNotes();
         scheduleAutoRun();
       });
       els[id].addEventListener('change', () => { invalidateForDataChange(); scheduleAutoRun(); });
     });
-    ['figureNo', 'figureTitle', 'sourceFile', 'unitX', 'unitY', 'parameters', 'interpretation'].forEach((id) => {
+    ['unitX', 'unitY'].forEach((id) => {
+      els[id].addEventListener('input', () => {
+        if (state.automaticUnits) delete state.automaticUnits[id];
+        invalidateForDataChange();
+        markDraft();
+        scheduleAutoRun();
+      });
+    });
+    ['figureNo', 'figureTitle', 'sourceFile', 'parameters', 'interpretation'].forEach((id) => {
       els[id].addEventListener('input', () => {
         if (id === 'parameters' || id === 'interpretation') autoGrow(els[id], 220);
         markMetaDirty();
+        markDraft();
         if (state.result) {
           const m = meta();
           if (m.number) els.resultFigure.textContent = m.number;
@@ -2908,6 +3023,7 @@
       if (!state.annot.items.length) return;
       if (!window.confirm('清除全部批注？')) return;
       state.annot.items = [];
+      markDraft();
       renderCharts();
       toast('已清除批注');
     });
@@ -3054,6 +3170,7 @@
     setAnnotMode('hand');
     renderHistory();
     updateDataNotes();
+    if (await restoreDraft()) return;
     if (window.FIGREPRO_DEMOS) {
       await loadDemo('A', { run: true });
     } else {

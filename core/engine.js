@@ -281,6 +281,29 @@
   /* Point validation                                                    */
   /* ------------------------------------------------------------------ */
 
+  function checkCsvUnits(parsed, declared) {
+    declared = declared || {};
+    var effective = {};
+    ['X', 'Y'].forEach(function (axis) {
+      var key = 'unit' + axis;
+      var reference = parsed.digitized[key];
+      var comparison = parsed.simulated[key];
+      var label = String(declared[key] || '').trim();
+      var known = [reference, comparison, label].filter(Boolean);
+      var normalized = known.map(function (unit) {
+        return unit.normalize('NFC').replace(/µ/g, 'μ').replace(/\s+/g, '');
+      });
+      if (new Set(normalized).size > 1) {
+        fail('UNIT_MISMATCH', 'Convert both CSV columns to the same unit before comparison.', {
+          axis: axis.toLowerCase(), reference: reference || null,
+          comparison: comparison || null, declared: label || null,
+        });
+      }
+      effective[key] = known[0] || '';
+    });
+    return effective;
+  }
+
   function normalizePoints(input, role, options) {
     role = role || 'data';
     options = options || {};
@@ -761,6 +784,7 @@
     VERSION: VERSION,
     FigureReproError: FigureReproError,
     parseCsv: parseCsv,
+    checkCsvUnits: checkCsvUnits,
     normalizePoints: normalizePoints,
     compare: compare,
     toResidualCsv: toResidualCsv,

@@ -567,3 +567,14 @@ th { font-size: 16.5px; }
 .dpanel, .table-wrap, .table-scroll, .drawer__body { min-width: 0; max-width: 100%; }
 .table-scroll { overflow-x: auto; }
 @media (max-width: 980px) { .drawer { width: 100vw; } }
+
+@media (max-width: 620px) {
+  html, body, .topactions, .table-scroll { overscroll-behavior-x: contain; }
+  .tbtn, .mobile-actions .tbtn, .dtab, .load-btn { min-height: 44px; font-size: 16px; }
+  .iconbtn { min-width: 44px; min-height: 44px; }
+  .figlabel { font-size: 21px; }
+  .figsub, .field__label, .error-message, .error-card p, .points-head,
+  .prov-list dt, .prov-list dd, .source-note, .help-grid ul { font-size: 16px; line-height: 1.5; }
+  input[type="text"], input[type="number"], select, textarea, .csv-input { font-size: 16px; }
+  .metric__foot, .metric__label, .dropzone__hint, .file-note { font-size: 15px; }
+}
