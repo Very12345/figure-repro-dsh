@@ -1,0 +1,371 @@
+{
+  "generator": "samples/generate_demo.py",
+  "note": "演示合成数据（非真实论文提取）",
+  "residualDefinition": "simulated - digitized",
+  "interpolation": "linear",
+  "datasets": {
+    "A": {
+      "digitized": "demo-A-digitized.csv",
+      "simulated": "demo-A-simulation.csv",
+      "metrics": {
+        "interval": [
+          0.0,
+          1.0
+        ],
+        "n": 21,
+        "rmse": 0.015434192098,
+        "mae": 0.009,
+        "bias": -0.003142857143,
+        "maxAbs": 0.054,
+        "maxAtX": 0.6,
+        "maxResidual": -0.054,
+        "p95Abs": 0.0255,
+        "nrmse": 0.025301954259,
+        "r2": 0.994694866915,
+        "rows": [
+          {
+            "x": 0.0,
+            "yRef": 1.0,
+            "ySim": 0.999,
+            "residual": -0.001
+          },
+          {
+            "x": 0.05,
+            "yRef": 0.998,
+            "ySim": 0.999,
+            "residual": 0.001
+          },
+          {
+            "x": 0.1,
+            "yRef": 0.991,
+            "ySim": 0.993,
+            "residual": 0.002
+          },
+          {
+            "x": 0.15,
+            "yRef": 0.97,
+            "ySim": 0.969,
+            "residual": -0.001
+          },
+          {
+            "x": 0.2,
+            "yRef": 0.916,
+            "ySim": 0.915,
+            "residual": -0.001
+          },
+          {
+            "x": 0.25,
+            "yRef": 0.812,
+            "ySim": 0.812,
+            "residual": 0.0
+          },
+          {
+            "x": 0.3,
+            "yRef": 0.658,
+            "ySim": 0.667,
+            "residual": 0.009
+          },
+          {
+            "x": 0.35,
+            "yRef": 0.494,
+            "ySim": 0.5135,
+            "residual": 0.0195
+          },
+          {
+            "x": 0.4,
+            "yRef": 0.39,
+            "ySim": 0.41,
+            "residual": 0.02
+          },
+          {
+            "x": 0.45,
+            "yRef": 0.403,
+            "ySim": 0.412,
+            "residual": 0.009
+          },
+          {
+            "x": 0.5,
+            "yRef": 0.524,
+            "ySim": 0.512,
+            "residual": -0.012
+          },
+          {
+            "x": 0.55,
+            "yRef": 0.692,
+            "ySim": 0.6665,
+            "residual": -0.0255
+          },
+          {
+            "x": 0.6,
+            "yRef": 0.867,
+            "ySim": 0.813,
+            "residual": -0.054
+          },
+          {
+            "x": 0.65,
+            "yRef": 0.93,
+            "ySim": 0.9135,
+            "residual": -0.0165
+          },
+          {
+            "x": 0.7,
+            "yRef": 0.976,
+            "ySim": 0.97,
+            "residual": -0.006
+          },
+          {
+            "x": 0.75,
+            "yRef": 0.993,
+            "ySim": 0.9925,
+            "residual": -0.0005
+          },
+          {
+            "x": 0.8,
+            "yRef": 0.998,
+            "ySim": 0.999,
+            "residual": 0.001
+          },
+          {
+            "x": 0.85,
+            "yRef": 1.0,
+            "ySim": 0.9995,
+            "residual": -0.0005
+          },
+          {
+            "x": 0.9,
+            "yRef": 1.0,
+            "ySim": 0.998,
+            "residual": -0.002
+          },
+          {
+            "x": 0.95,
+            "yRef": 1.0,
+            "ySim": 0.9965,
+            "residual": -0.0035
+          },
+          {
+            "x": 1.0,
+            "yRef": 1.0,
+            "ySim": 0.996,
+            "residual": -0.004
+          }
+        ]
+      }
+    },
+    "B": {
+      "digitized": "demo-B-digitized.csv",
+      "simulated": "demo-B-simulation.csv",
+      "metrics": {
+        "interval": [
+          0.0,
+          1.2
+        ],
+        "n": 31,
+        "rmse": 0.037669873305,
+        "mae": 0.034993548387,
+        "bias": -0.034993548387,
+        "maxAbs": 0.054,
+        "maxAtX": 0.36,
+        "maxResidual": -0.054,
+        "p95Abs": 0.0529,
+        "nrmse": 0.038596181665,
+        "r2": 0.980695436625,
+        "rows": [
+          {
+            "x": 0.0,
+            "yRef": 0.0,
+            "ySim": 0.0,
+            "residual": 0.0
+          },
+          {
+            "x": 0.04,
+            "yRef": 0.117,
+            "ySim": 0.0948,
+            "residual": -0.0222
+          },
+          {
+            "x": 0.08,
+            "yRef": 0.22,
+            "ySim": 0.1896,
+            "residual": -0.0304
+          },
+          {
+            "x": 0.12,
+            "yRef": 0.311,
+            "ySim": 0.273,
+            "residual": -0.038
+          },
+          {
+            "x": 0.16,
+            "yRef": 0.391,
+            "ySim": 0.345,
+            "residual": -0.046
+          },
+          {
+            "x": 0.2,
+            "yRef": 0.462,
+            "ySim": 0.417,
+            "residual": -0.045
+          },
+          {
+            "x": 0.24,
+            "yRef": 0.525,
+            "ySim": 0.4722,
+            "residual": -0.0528
+          },
+          {
+            "x": 0.28,
+            "yRef": 0.58,
+            "ySim": 0.5274,
+            "residual": -0.0526
+          },
+          {
+            "x": 0.32,
+            "yRef": 0.629,
+            "ySim": 0.576,
+            "residual": -0.053
+          },
+          {
+            "x": 0.36,
+            "yRef": 0.672,
+            "ySim": 0.618,
+            "residual": -0.054
+          },
+          {
+            "x": 0.4,
+            "yRef": 0.711,
+            "ySim": 0.66,
+            "residual": -0.051
+          },
+          {
+            "x": 0.44,
+            "yRef": 0.744,
+            "ySim": 0.6924,
+            "residual": -0.0516
+          },
+          {
+            "x": 0.48,
+            "yRef": 0.774,
+            "ySim": 0.7248,
+            "residual": -0.0492
+          },
+          {
+            "x": 0.52,
+            "yRef": 0.801,
+            "ySim": 0.7532,
+            "residual": -0.0478
+          },
+          {
+            "x": 0.56,
+            "yRef": 0.824,
+            "ySim": 0.7776,
+            "residual": -0.0464
+          },
+          {
+            "x": 0.6,
+            "yRef": 0.844,
+            "ySim": 0.802,
+            "residual": -0.042
+          },
+          {
+            "x": 0.64,
+            "yRef": 0.862,
+            "ySim": 0.8208,
+            "residual": -0.0412
+          },
+          {
+            "x": 0.68,
+            "yRef": 0.879,
+            "ySim": 0.8396,
+            "residual": -0.0394
+          },
+          {
+            "x": 0.72,
+            "yRef": 0.893,
+            "ySim": 0.8562,
+            "residual": -0.0368
+          },
+          {
+            "x": 0.76,
+            "yRef": 0.905,
+            "ySim": 0.8706,
+            "residual": -0.0344
+          },
+          {
+            "x": 0.8,
+            "yRef": 0.916,
+            "ySim": 0.885,
+            "residual": -0.031
+          },
+          {
+            "x": 0.84,
+            "yRef": 0.926,
+            "ySim": 0.8958,
+            "residual": -0.0302
+          },
+          {
+            "x": 0.88,
+            "yRef": 0.935,
+            "ySim": 0.9066,
+            "residual": -0.0284
+          },
+          {
+            "x": 0.92,
+            "yRef": 0.942,
+            "ySim": 0.9162,
+            "residual": -0.0258
+          },
+          {
+            "x": 0.96,
+            "yRef": 0.949,
+            "ySim": 0.9246,
+            "residual": -0.0244
+          },
+          {
+            "x": 1.0,
+            "yRef": 0.955,
+            "ySim": 0.933,
+            "residual": -0.022
+          },
+          {
+            "x": 1.04,
+            "yRef": 0.96,
+            "ySim": 0.9394,
+            "residual": -0.0206
+          },
+          {
+            "x": 1.08,
+            "yRef": 0.965,
+            "ySim": 0.9458,
+            "residual": -0.0192
+          },
+          {
+            "x": 1.12,
+            "yRef": 0.969,
+            "ySim": 0.9514,
+            "residual": -0.0176
+          },
+          {
+            "x": 1.16,
+            "yRef": 0.973,
+            "ySim": 0.9562,
+            "residual": -0.0168
+          },
+          {
+            "x": 1.2,
+            "yRef": 0.976,
+            "ySim": 0.961,
+            "residual": -0.015
+          }
+        ]
+      }
+    }
+  },
+  "edgeCases": {
+    "no_overlap_ref": "edge-no-overlap-digitized.csv",
+    "no_overlap_sim": "edge-no-overlap-simulation.csv",
+    "bad_duplicate": "edge-bad-duplicate-x.csv",
+    "bad_nan": "edge-bad-nan.csv",
+    "too_few": "edge-too-few-points.csv"
+  }
+}

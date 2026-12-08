@@ -1,0 +1,33 @@
+{
+  "name": "figure-repro-dsh",
+  "version": "1.0.0",
+  "private": true,
+  "description": "FigureRepro DSH bundle: compare digitized paper-figure points with simulation/fit CSV on their common x interval, write traceable JSON/CSV/Markdown artifacts.",
+  "type": "commonjs",
+  "main": "./plugin/index.mjs",
+  "exports": {
+    ".": "./plugin/index.mjs",
+    "./plugin/index.mjs": "./plugin/index.mjs",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "plugin/index.mjs",
+    "cordis.patch.yml",
+    "skill",
+    "core/engine.js",
+    "README.md"
+  ],
+  "engines": {
+    "dsh": ">=0.2.2-rc.5 <0.3.0"
+  },
+  "scripts": {
+    "test": "node --test tests/engine.test.js tests/plugin.test.mjs",
+    "build:web": "node tools/build-web.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

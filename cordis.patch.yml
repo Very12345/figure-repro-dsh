@@ -1,0 +1,6 @@
+# FigureRepro — installed bundle layer.
+# `dsh plugin --profile <p> add <this-directory>` reads package.json's dsh.bundle
+# and applies this patch after @deepseek-ai/dsh-base.
+- insert:
+    - id: figure-repro
+      name: 'figure-repro-dsh'
