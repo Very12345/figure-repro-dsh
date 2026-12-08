@@ -1,0 +1,7 @@
+.env
+.env.*
+.test-out/
+figure-repro-out/
+outputs/
+submission/
+plugin/cordis.local.patch.yml
